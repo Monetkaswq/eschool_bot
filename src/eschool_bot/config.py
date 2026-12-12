@@ -46,33 +46,36 @@ class Settings:
         resolved_env = env_path or (PROJECT_ROOT / ".env")
         load_dotenv(dotenv_path=resolved_env if resolved_env.exists() else None)
 
-        bot_token = os.getenv("BOT_TOKEN", "").strip()
+        def _env(key: str, default: str = "") -> str:
+            return os.getenv(key, default).strip().strip('"').strip("'").strip()
+
+        bot_token = _env("BOT_TOKEN") or _env("TOKEN") or _env("TELEGRAM_BOT_TOKEN")
         if not bot_token:
             raise ValueError("BOT_TOKEN is required in .env or environment")
 
-        admin_raw = os.getenv("ADMIN_USER_ID", "").strip()
+        admin_raw = _env("ADMIN_USER_ID")
         if not admin_raw:
             raise ValueError("ADMIN_USER_ID is required in .env or environment")
         admin_user_id = int(admin_raw)
 
-        target_raw = os.getenv("TARGET_CHAT_ID", "").strip()
+        target_raw = _env("TARGET_CHAT_ID")
         target_chat_id = int(target_raw) if target_raw else None
 
-        host = os.getenv("ESCHOOL_HOST", "https://eschool.49gov.ru").strip().rstrip("/")
+        host = (_env("ESCHOOL_HOST", "https://eschool.49gov.ru") or "https://eschool.49gov.ru").rstrip("/")
         if not host.startswith(("http://", "https://")):
             host = f"https://{host}"
 
-        tz_name = os.getenv("TIMEZONE", "Asia/Magadan").strip() or "Asia/Magadan"
+        tz_name = _env("TIMEZONE", "Asia/Magadan") or "Asia/Magadan"
         tz = resolve_timezone(tz_name)
 
-        keepalive_min = max(1, int(os.getenv("KEEPALIVE_INTERVAL_MINUTES", "20")))
-        cache_ttl_min = max(0, int(os.getenv("CACHE_TTL_MINUTES", "10")))
+        keepalive_min = max(1, int(_env("KEEPALIVE_INTERVAL_MINUTES", "20") or "20"))
+        cache_ttl_min = max(0, int(_env("CACHE_TTL_MINUTES", "10") or "10"))
 
-        daily_time = os.getenv("DAILY_POST_TIME", "18:00").strip() or None
+        daily_time = _env("DAILY_POST_TIME", "18:00") or None
         if daily_time is not None:
             _parse_hhmm(daily_time)
 
-        data_dir_raw = os.getenv("DATA_DIR", "").strip()
+        data_dir_raw = _env("DATA_DIR")
         data_dir = Path(data_dir_raw) if data_dir_raw else (PROJECT_ROOT / "data")
 
         return cls(
@@ -80,7 +83,7 @@ class Settings:
             admin_user_id=admin_user_id,
             target_chat_id=target_chat_id,
             eschool_host=host,
-            initial_cookie=os.getenv("ESCHOOL_COOKIE", "").strip(),
+            initial_cookie=_env("ESCHOOL_COOKIE"),
             timezone_name=tz_name,
             tz=tz,
             keepalive_interval_minutes=keepalive_min,
